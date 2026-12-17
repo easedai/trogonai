@@ -41,6 +41,7 @@ Without a key, every tool call returns an `Unauthenticated` error that names the
 
 | Flag | Environment variable | Default | Purpose |
 | --- | --- | --- | --- |
+| `--default-provider` | `SANDBOX_MCP_DEFAULT_PROVIDER` | unset | Provider to use for a lease that omits `provider_pref`. Choose a provider that can run your deployment’s default images. |
 | `--tenant` | `SANDBOX_TENANT` | required | Tenant every operation runs under. |
 | `--api-key` | `SANDBOX_API_KEY` | none | API key sent with each broker request. |
 | `--nats-url` | `SANDBOX_NATS_URL` | `nats://localhost:4222` | NATS server the broker listens on. |
@@ -138,7 +139,7 @@ The tenant comes from `--tenant`. A request may still carry `tenant` when it equ
 
 | Omitted | Default |
 | --- | --- |
-| `provider_pref` | every provider with a live worker, in the broker's listing order (the call fails when none is live) |
+| `provider_pref` | the configured `--default-provider`, if set; otherwise every provider with a live worker, in the broker's listing order (the call fails when none is live) |
 | `ttl_seconds` | 600 |
 | `cpu_seconds` | 300 |
 | `memory_mib` | 512 |

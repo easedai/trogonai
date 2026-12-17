@@ -36,3 +36,14 @@ fn lists_split_on_their_delimiters() -> Result<(), clap::Error> {
     assert_eq!(config.root, ["/workspace", "/tmp"]);
     Ok(())
 }
+
+#[test]
+fn the_default_provider_accepts_the_same_names_as_lease_requests() -> Result<(), clap::Error> {
+    let config = Config::try_parse_from(["mcp", "--tenant", "acme", "--default-provider", "docker"])?;
+    assert_eq!(
+        config.default_provider,
+        Some(trogon_sandbox_contract::ProviderKind::LocalDocker)
+    );
+    assert!(Config::try_parse_from(["mcp", "--tenant", "acme", "--default-provider", "unknown-provider"]).is_err());
+    Ok(())
+}

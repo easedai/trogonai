@@ -130,6 +130,36 @@ async fn named_providers_skip_the_capability_listing_and_another_tenant_is_refus
 }
 
 #[tokio::test]
+async fn an_operator_default_targets_image_only_leases_without_overriding_the_caller() -> TestResult {
+    for (args, selected, expected) in [
+        (json!({"image": "alpine"}), ProviderKind::E2b, json!(["e2b"])),
+        (
+            json!({"image": "alpine", "provider_pref": ["docker", "mock"]}),
+            ProviderKind::LocalDocker,
+            json!(["local_docker", "mock"]),
+        ),
+    ] {
+        let grant = LeaseGranted {
+            provider: selected,
+            ..granted()
+        };
+        let bus = ScriptedBus::scripted(vec![Reply::json(&LeaseResponse::Granted(grant))?]);
+        let log = bus.log();
+        let server = test_server(bus, Policy::default())?.with_default_provider(Some(ProviderKind::E2b));
+        let session = McpSession::start(server).await?;
+        let response = session.call("sandbox_lease", args).await?;
+        session.finish().await?;
+        assert_ne!(response.is_error, Some(true));
+        let sent = log.all();
+        let [lease] = sent.as_slice() else {
+            return Err("expected only a lease request".into());
+        };
+        assert_eq!(lease.json()?["provider_pref"], expected);
+    }
+    Ok(())
+}
+
+#[tokio::test]
 async fn a_lease_without_a_live_provider_is_refused_with_the_way_out() -> TestResult {
     let outcome = call_with(
         Policy::default(),

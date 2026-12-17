@@ -33,6 +33,7 @@ use file_op_paths::file_op_paths_mut;
 #[derive(Clone)]
 pub struct SandboxMcpServer {
     state: Arc<ServerState>,
+    default_provider: Option<ProviderKind>,
     terminals: Arc<Sessions>,
     tool_router: ToolRouter<Self>,
 }
@@ -41,6 +42,7 @@ impl SandboxMcpServer {
     pub fn new(state: Arc<ServerState>) -> Self {
         Self {
             state,
+            default_provider: None,
             terminals: Arc::new(Sessions::default()),
             tool_router: Self::admin_router()
                 + Self::command_router()
@@ -49,6 +51,12 @@ impl SandboxMcpServer {
                 + Self::lifecycle_router()
                 + Self::terminal_router(),
         }
+    }
+
+    /// Sets the operator's default for a lease whose caller omits its provider preference.
+    pub(crate) fn with_default_provider(mut self, provider: Option<ProviderKind>) -> Self {
+        self.default_provider = provider;
+        self
     }
 
     /// The registered tools the server policy lets a client see.

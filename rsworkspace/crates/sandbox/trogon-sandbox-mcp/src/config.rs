@@ -1,5 +1,5 @@
 use clap::Parser;
-use trogon_sandbox_contract::{TenantId, TenantIdError};
+use trogon_sandbox_contract::{ProviderKind, TenantId, TenantIdError};
 
 /// The command line and environment of one server process.
 #[derive(Debug, Clone, Parser)]
@@ -7,6 +7,10 @@ use trogon_sandbox_contract::{TenantId, TenantIdError};
 pub struct Config {
     #[arg(long, env = "SANDBOX_API_KEY")]
     pub api_key: Option<String>,
+
+    /// Provider for leases without an explicit provider preference. Unset discovers live providers.
+    #[arg(long, env = "SANDBOX_MCP_DEFAULT_PROVIDER", value_parser = trogon_sandbox_protocol::subjects::parse_provider_kind)]
+    pub default_provider: Option<ProviderKind>,
 
     #[arg(long, default_value = "nats://localhost:4222", env = "SANDBOX_NATS_URL")]
     pub nats_url: String,

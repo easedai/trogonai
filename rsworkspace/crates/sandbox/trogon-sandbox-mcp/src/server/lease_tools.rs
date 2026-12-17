@@ -24,7 +24,7 @@ use crate::{lease_plan, parse};
 #[tool_router(router = lease_router, vis = "pub(super)")]
 impl SandboxMcpServer {
     #[tool(
-        description = "Request a sandbox lease from the NATS broker. `{\"image\": \"python:3-slim\"}` is a complete request: the tenant comes from the server --tenant flag, the provider is any one with a live worker, the workspace is empty, and ttl_seconds, cpu_seconds, memory_mib and the idempotency key have defaults. Every field is in the input schema. If the call may be retried (a timeout, a dropped connection), set idempotency_key: the default is a fresh key per call, so an unkeyed retry creates a second lease. Returns the lease id; run commands with sandbox_run_command."
+        description = "Request a sandbox lease from the NATS broker. `{\"image\": \"python:3-slim\"}` is a complete request: the tenant comes from the server --tenant flag, the provider is the configured --default-provider or is discovered from live workers, the workspace is empty, and ttl_seconds, cpu_seconds, memory_mib and the idempotency key have defaults. Every field is in the input schema. If the call may be retried (a timeout, a dropped connection), set idempotency_key: the default is a fresh key per call, so an unkeyed retry creates a second lease. Returns the lease id; run commands with sandbox_run_command."
     )]
     async fn sandbox_lease(&self, params: Parameters<LeaseInput>) -> JsonReply {
         self.state.require_auth()?;
@@ -33,9 +33,10 @@ impl SandboxMcpServer {
         let named = lease_plan::named_providers(&input)?;
         // Every input error is reported before the broker is asked anything.
         let mut request = lease_plan::build(input, self.state.tenant())?;
-        request.provider_pref = match named {
-            Some(providers) => providers,
-            None => self.live_providers().await?,
+        request.provider_pref = match (named, self.default_provider) {
+            (Some(providers), _) => providers,
+            (None, Some(provider)) => vec![provider],
+            (None, None) => self.live_providers().await?,
         };
         let timeout = if request
             .spec

@@ -63,7 +63,7 @@ where
     let root_confinement = !policy.roots.is_empty();
     tracing::info!(tool_filter, command_policy, root_confinement, "server policy");
     let state = Arc::new(ServerState::new(policy, config.tenant.clone(), api_key, client));
-    let handler = SandboxMcpServer::new(state);
+    let handler = SandboxMcpServer::new(state).with_default_provider(config.default_provider);
     for pattern in handler.unmatched_tool_patterns() {
         tracing::warn!(pattern, "tool filter pattern matches no registered tool");
     }
